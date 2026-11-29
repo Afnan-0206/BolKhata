@@ -49,42 +49,6 @@ function isWebGLSupported(): boolean {
 }
 
 const PARTICLE_COUNT = 2600;
-const SWARM_COUNT = 180;
-
-interface SwarmAgent {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  cluster: number;
-  phase: number;
-  speed: number;
-  scale: number;
-}
-
-function generateSwarmAgents(): SwarmAgent[] {
-  const agents: SwarmAgent[] = [];
-  for (let i = 0; i < SWARM_COUNT; i++) {
-    const cluster = i % 3;
-    const angle = Math.random() * Math.PI * 2;
-    const spread = 1.5 + Math.random() * 4.5;
-    agents.push({
-      x: Math.cos(angle) * spread,
-      y: (Math.random() - 0.5) * 6,
-      z: -1.5 - Math.random() * 4.5,
-      vx: (Math.random() - 0.5) * 0.04,
-      vy: (Math.random() - 0.5) * 0.04,
-      vz: (Math.random() - 0.5) * 0.02,
-      cluster,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.7 + Math.random() * 0.7,
-      scale: 0.055 + Math.random() * 0.055,
-    });
-  }
-  return agents;
-}
 
 function InteractiveUdhaarScene({
   pointerRef,
@@ -93,12 +57,7 @@ function InteractiveUdhaarScene({
 }) {
   const { camera } = useThree();
   const pointsRef = useRef<THREE.Points>(null);
-  const swarmRef = useRef<THREE.InstancedMesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
-
-  const agents = useMemo(() => generateSwarmAgents(), []);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const lookTarget = useMemo(() => new THREE.Vector3(), []);
 
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const interactionPlane = useMemo(
@@ -139,22 +98,6 @@ function InteractiveUdhaarScene({
     () => new Float32Array(basePositions),
     [basePositions]
   );
-
-  // Assign per-instance swarm colors once
-  useEffect(() => {
-    if (!swarmRef.current) return;
-    const swarmColors = [
-      new THREE.Color("#34d399"),
-      new THREE.Color("#2dd4bf"),
-      new THREE.Color("#fbbf24"),
-    ];
-    for (let i = 0; i < SWARM_COUNT; i++) {
-      swarmRef.current.setColorAt(i, swarmColors[agents[i].cluster]);
-    }
-    if (swarmRef.current.instanceColor) {
-      swarmRef.current.instanceColor.needsUpdate = true;
-    }
-  }, [agents]);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -246,87 +189,11 @@ function InteractiveUdhaarScene({
       }
       attr.needsUpdate = true;
     }
-
-    // Update 3D Swarms (flocking figure-eight attractors + cursor swirl + click burst)
-    if (swarmRef.current) {
-      for (let i = 0; i < SWARM_COUNT; i++) {
-        const a = agents[i];
-        const clusterOffset = a.cluster * ((Math.PI * 2) / 3);
-        const flowT = t * 0.48 * a.speed + clusterOffset;
-
-        // Moving 3D attractor per swarm cluster
-        const targetX =
-          Math.sin(flowT + a.phase * 0.18) * 4.8 + Math.cos(flowT * 0.5) * 1.4;
-        const targetY =
-          Math.sin(flowT * 1.4 + a.phase * 0.25) * 2.4;
-        const targetZ =
-          -2.4 + Math.cos(flowT * 0.9 + a.phase * 0.2) * 1.8;
-
-        // Cohesion / steering toward swarm flow target
-        a.vx += (targetX - a.x) * 1.35 * dt;
-        a.vy += (targetY - a.y) * 1.35 * dt;
-        a.vz += (targetZ - a.z) * 1.35 * dt;
-
-        // Interactive cursor swirl (swarms orbit & part around cursor)
-        const cdx = worldCursorX - a.x;
-        const cdy = worldCursorY - a.y;
-        const cDist = Math.sqrt(cdx * cdx + cdy * cdy);
-        if (cDist < 3.6 && cDist > 0.15) {
-          const pull = (1 - cDist / 3.6) * 4.2 * dt;
-          // Tangential swirl + gentle attraction
-          a.vx += (-cdy / cDist) * pull * 1.6 + (cdx / cDist) * pull * 0.45;
-          a.vy += (cdx / cDist) * pull * 1.6 + (cdy / cDist) * pull * 0.45;
-        }
-
-        // Playable click burst scatters nearby swarm agents
-        if (pulseActive && timeSincePulse < 0.12) {
-          const pdx = a.x - pulseWorldX;
-          const pdy = a.y - pulseWorldY;
-          const pDist = Math.max(0.35, Math.sqrt(pdx * pdx + pdy * pdy));
-          if (pDist < 5.2) {
-            const burst = (1 - pDist / 5.2) * 0.22;
-            a.vx += (pdx / pDist) * burst;
-            a.vy += (pdy / pDist) * burst;
-            a.vz += burst * 0.4;
-          }
-        }
-
-        // Clamp max speed & apply damping
-        const speedSq = a.vx * a.vx + a.vy * a.vy + a.vz * a.vz;
-        const maxSpeed = 0.18;
-        if (speedSq > maxSpeed * maxSpeed) {
-          const s = maxSpeed / Math.sqrt(speedSq);
-          a.vx *= s;
-          a.vy *= s;
-          a.vz *= s;
-        }
-
-        a.vx *= 0.975;
-        a.vy *= 0.975;
-        a.vz *= 0.975;
-
-        a.x += a.vx;
-        a.y += a.vy;
-        a.z += a.vz;
-
-        // Orient each 3D swarm agent along its flight direction
-        dummy.position.set(a.x, a.y, a.z);
-        lookTarget.set(a.x + a.vx, a.y + a.vy, a.z + a.vz);
-        dummy.lookAt(lookTarget);
-        dummy.scale.set(a.scale * 0.75, a.scale * 0.75, a.scale * 2.1);
-        dummy.updateMatrix();
-        swarmRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      swarmRef.current.instanceMatrix.needsUpdate = true;
-    }
   });
 
   return (
     <>
       <ambientLight intensity={0.5} />
-      <directionalLight position={[6, 8, 6]} intensity={1.5} color="#ffffff" />
-      <pointLight position={[-5, -3, 2]} intensity={1.2} color="#10b981" />
-      <pointLight position={[5, -4, 2]} intensity={0.9} color="#f59e0b" />
 
       {/* 3D Particle Field */}
       <points ref={pointsRef}>
@@ -356,20 +223,6 @@ function InteractiveUdhaarScene({
           depthWrite={false}
         />
       </points>
-
-      {/* Playable 3D Swarms (InstancedMesh) */}
-      <instancedMesh ref={swarmRef} args={[undefined, undefined, SWARM_COUNT]}>
-        <octahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial
-          color="#ffffff"
-          emissive="#10b981"
-          emissiveIntensity={0.35}
-          metalness={0.45}
-          roughness={0.25}
-          transparent
-          opacity={0.9}
-        />
-      </instancedMesh>
 
       {/* Click Ripple Ring */}
       <mesh ref={ringRef} visible={false}>
@@ -430,7 +283,7 @@ export function UdhaarBackdrop({ className }: UdhaarBackdropProps) {
         className
       )}
     >
-      {/* Interactive 3D Three.js Swarms Scene */}
+      {/* Interactive 3D Three.js Particle Scene */}
       {webglReady && (
         <div className="absolute inset-0 w-full h-full">
           <WebGLErrorBoundary fallback={null}>
