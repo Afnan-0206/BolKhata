@@ -743,12 +743,17 @@ a:focus-visible {
 }
 
 .btn-primary {
-  background-color: var(--accent-primary);
+  background-color: #065f46;
   color: #ffffff;
+  border: 1px solid rgba(52, 211, 153, 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-primary-hover);
+  background-color: #047857;
+}
+
+.btn-primary:active:not(:disabled) {
+  background-color: #064e3b;
 }
 
 .btn-secondary {

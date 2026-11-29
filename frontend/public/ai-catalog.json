@@ -1,0 +1,14 @@
+{
+  "name": "BolKhata",
+  "version": "0.1.0",
+  "description": "A voice-first digital udhaar ledger designed for Indian kirana shopkeepers.",
+  "languages": ["hi", "kn", "ta", "en"],
+  "capabilities": [
+    "voice_credit_entry",
+    "voice_payment_entry",
+    "balance_inquiry",
+    "customer_disambiguation",
+    "transaction_undo",
+    "whatsapp_reminder_preparation"
+  ]
+}

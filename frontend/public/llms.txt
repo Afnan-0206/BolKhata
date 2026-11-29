@@ -1,0 +1,11 @@
+# BolKhata
+
+> Speak your transactions. Never lose track of udhaar.
+
+BolKhata is a voice-first digital udhaar (credit) ledger designed for Indian kirana shopkeepers, supporting Hindi, Kannada, Tamil, English, and code-mixed speech.
+
+## Key Capabilities
+
+- **Voice Ledger (`Khata`)**: Record customer credit and payments via push-to-talk / click-to-speak with explicit confirmation before saving.
+- **Customer Directory (`Customers`)**: Search customers, distinguish duplicate names (e.g., `Ramesh Kumar` vs `Ramesh Tailor`), record payments, track advance balances (`Aage Jama`), undo entries without deleting history, and prepare WhatsApp payment reminders.
+- **Dues & Insights (`Dues & Insights`)**: View pending dues leaderboard and recent credit vs. payment flow.

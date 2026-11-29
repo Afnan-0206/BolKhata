@@ -2,7 +2,7 @@
 
 import React, { useRef, useMemo, Suspense, useState, Component as ReactComponent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, useTexture, Environment, Stars } from "@react-three/drei";
+import { OrbitControls, useTexture, Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { cn } from "@/lib/utils";
 
@@ -464,7 +464,8 @@ export default function LunarGravityCard({
             speed={0.6}
           />
 
-          <ambientLight intensity={0.18} />
+          <ambientLight intensity={0.22} />
+          <hemisphereLight args={["#dbeafe", "#18181b", 0.5]} />
           <directionalLight
             position={[8, 5, 5]}
             intensity={1.8}
@@ -515,12 +516,6 @@ export default function LunarGravityCard({
               ringState={ringState}
               massiveAsteroidsRef={massiveAsteroidsRef}
             />
-
-            <TextureErrorBoundary fallback={null}>
-              <Suspense fallback={null}>
-                <Environment preset="city" />
-              </Suspense>
-            </TextureErrorBoundary>
           </group>
         </Canvas>
       </div>

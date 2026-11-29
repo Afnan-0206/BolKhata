@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BottomNavigation } from './components/BottomNavigation';
 import { Header } from './components/Header';
-import { HeroSection } from './components/HeroSection';
 import { QuickEntryModal } from './components/QuickEntryModal';
 import { ToastContainer } from './components/Toast';
-import { UdhaarBackdrop } from './components/ui/udhaar-backdrop';
 import { useSpeechFeedback } from './hooks/useSpeechFeedback';
+
+const HeroSection = lazy(() =>
+  import('./components/HeroSection').then((m) => ({ default: m.HeroSection }))
+);
+const UdhaarBackdrop = lazy(() =>
+  import('./components/ui/udhaar-backdrop').then((m) => ({ default: m.UdhaarBackdrop }))
+);
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
 import { CustomersPage } from './pages/CustomersPage';
 import { DuesOverviewPage } from './pages/DuesOverviewPage';
@@ -73,12 +78,18 @@ export function App() {
   };
 
   if (!enteredDashboard) {
-    return <HeroSection onEnterDashboard={() => setEnteredDashboard(true)} />;
+    return (
+      <Suspense fallback={<div className="min-h-dvh bg-[#050507]" />}>
+        <HeroSection onEnterDashboard={() => setEnteredDashboard(true)} />
+      </Suspense>
+    );
   }
 
   return (
     <div className="app-shell relative">
-      <UdhaarBackdrop />
+      <Suspense fallback={null}>
+        <UdhaarBackdrop />
+      </Suspense>
       <Header
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
