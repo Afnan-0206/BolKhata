@@ -57,7 +57,7 @@ export function CustomersPage({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:h-full md:min-h-0">
         {/* Left Pane: Search + Customer Directory */}
         <div className="md:col-span-5 flex flex-col gap-3 md:min-h-0">
-          <div className="bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-4 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <div className="bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <span className="text-[11px] uppercase tracking-wider text-zinc-400 block">
@@ -127,7 +127,7 @@ export function CustomersPage({
             />
           </div>
 
-          <div className="flex-1 md:min-h-0 overflow-y-auto bg-[#0c0d10] border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06]">
+          <div className="flex-1 md:min-h-0 overflow-y-auto bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06]">
             {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="skeleton-row" aria-hidden="true">
@@ -204,7 +204,7 @@ export function CustomersPage({
         </div>
 
         {/* Right Pane: Desktop Inline Customer Detail Inspector */}
-        <div className="hidden md:flex md:col-span-7 flex-col md:min-h-0 overflow-y-auto bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="hidden md:flex md:col-span-7 flex-col md:min-h-0 overflow-y-auto bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {activeDesktopId ? (
             <CustomerDetailPage
               customerId={activeDesktopId}

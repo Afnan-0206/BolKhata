@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { QuickEntryModal } from './components/QuickEntryModal';
 import { ToastContainer } from './components/Toast';
+import { UdhaarBackdrop } from './components/ui/udhaar-backdrop';
 import { useSpeechFeedback } from './hooks/useSpeechFeedback';
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
 import { CustomersPage } from './pages/CustomersPage';
@@ -76,7 +77,8 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell relative">
+      <UdhaarBackdrop />
       <Header
         activeTab={activeTab}
         onSelectTab={handleSelectTab}

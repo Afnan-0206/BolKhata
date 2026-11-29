@@ -41,7 +41,7 @@ export function KhataPage({
         <div className="md:col-span-7 flex flex-col gap-4 md:min-h-0">
           {/* 3-Card KPI Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="col-span-2 sm:col-span-1 bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <div className="col-span-2 sm:col-span-1 bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">
                   Kul Udhaar
@@ -63,7 +63,7 @@ export function KhataPage({
               </div>
             </div>
 
-            <div className="bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <div className="bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
               <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider block mb-1">
                 Customers Owing
               </span>
@@ -75,7 +75,7 @@ export function KhataPage({
               </span>
             </div>
 
-            <div className="bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <div className="bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
               <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider block mb-1">
                 Today&apos;s Entries
               </span>
@@ -111,7 +111,7 @@ export function KhataPage({
         </div>
 
         {/* Right Column: Recent Activity Feed */}
-        <aside className="md:col-span-5 bg-[#0c0d10] border border-white/[0.08] rounded-2xl flex flex-col md:h-full md:min-h-0 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <aside className="md:col-span-5 bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl flex flex-col md:h-full md:min-h-0 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           <div className="p-4 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div>
               <h2 className="font-display text-base font-bold text-white">

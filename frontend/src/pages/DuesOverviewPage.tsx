@@ -75,7 +75,7 @@ export function DuesOverviewPage({
     <div className="app-container">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:h-full md:min-h-0">
         {/* Left: Pending Dues Leaderboard with Sliding Ratio Bars */}
-        <section className="md:col-span-7 bg-[#0c0d10] border border-white/[0.08] rounded-2xl flex flex-col md:min-h-0 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <section className="md:col-span-7 bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl flex flex-col md:min-h-0 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           <div className="p-4 sm:p-5 border-b border-white/[0.07] flex items-center justify-between gap-3 shrink-0">
             <div>
               <h2 className="font-display text-lg font-bold text-white">
@@ -140,7 +140,7 @@ export function DuesOverviewPage({
 
         {/* Right: Recent Flow Split + Voice Phrase Guide */}
         <div className="md:col-span-5 flex flex-col gap-4 md:min-h-0 md:overflow-y-auto">
-          <section className="bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <section className="bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block mb-2">
               Recent Ledger Flow
             </span>
@@ -177,7 +177,7 @@ export function DuesOverviewPage({
             </div>
           </section>
 
-          <section className="flex-1 bg-[#0c0d10] border border-white/[0.08] rounded-2xl p-5 flex flex-col justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <section className="flex-1 bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-5 flex flex-col justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div>
               <h3 className="font-display text-base font-bold text-white mb-1">
                 Voice Command Guide
