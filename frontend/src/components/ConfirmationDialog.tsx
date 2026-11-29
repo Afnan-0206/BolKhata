@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { ReactNode, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ConfirmationDialogProps {
   open: boolean;
@@ -27,7 +28,7 @@ export function ConfirmationDialog({
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="dialog-backdrop"
       role="dialog"
@@ -44,7 +45,8 @@ export function ConfirmationDialog({
         {description && <p className="dialog-desc">{description}</p>}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
