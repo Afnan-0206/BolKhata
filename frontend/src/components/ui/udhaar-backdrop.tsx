@@ -13,9 +13,6 @@ interface UdhaarBackdropProps {
 interface PointerState {
   ndcX: number;
   ndcY: number;
-  pulseTime: number;
-  pulseX: number;
-  pulseY: number;
 }
 
 class WebGLErrorBoundary extends Component<
@@ -57,7 +54,6 @@ function InteractiveUdhaarScene({
 }) {
   const { camera } = useThree();
   const pointsRef = useRef<THREE.Points>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
 
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const interactionPlane = useMemo(
@@ -66,7 +62,6 @@ function InteractiveUdhaarScene({
   );
   const ndcVec = useMemo(() => new THREE.Vector2(), []);
   const cursorWorld = useMemo(() => new THREE.Vector3(), []);
-  const pulseWorld = useMemo(() => new THREE.Vector3(), []);
 
   // Precompute 3D background particle field
   const { basePositions, colors } = useMemo(() => {
@@ -111,36 +106,14 @@ function InteractiveUdhaarScene({
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, dt * 3);
     camera.lookAt(0, 0, -2);
 
-    // Project pointer and click NDC rays onto the z = -2 interaction plane
+    // Project pointer NDC ray onto the z = -2 interaction plane
     ndcVec.set(p.ndcX, p.ndcY);
     raycaster.setFromCamera(ndcVec, camera);
     raycaster.ray.intersectPlane(interactionPlane, cursorWorld);
     const worldCursorX = cursorWorld.x;
     const worldCursorY = cursorWorld.y;
 
-    const timeSincePulse = performance.now() * 0.001 - p.pulseTime;
-    const pulseActive = timeSincePulse >= 0 && timeSincePulse < 1.6;
-    ndcVec.set(p.pulseX, p.pulseY);
-    raycaster.setFromCamera(ndcVec, camera);
-    raycaster.ray.intersectPlane(interactionPlane, pulseWorld);
-    const pulseWorldX = pulseWorld.x;
-    const pulseWorldY = pulseWorld.y;
-
-    // Animate 3D ripple ring on click
-    if (ringRef.current) {
-      if (pulseActive) {
-        ringRef.current.visible = true;
-        ringRef.current.position.set(pulseWorldX, pulseWorldY, -2);
-        const s = 0.3 + timeSincePulse * 5.2;
-        ringRef.current.scale.set(s, s, 1);
-        const mat = ringRef.current.material as THREE.MeshBasicMaterial;
-        mat.opacity = Math.max(0, (1 - timeSincePulse / 1.6) * 0.42);
-      } else {
-        ringRef.current.visible = false;
-      }
-    }
-
-    // Update 3D ambient particles with wave + cursor swirl + click shockwave
+    // Update 3D ambient particles with wave + cursor repulsion
     if (pointsRef.current) {
       const attr = pointsRef.current.geometry.getAttribute(
         "position"
@@ -166,21 +139,6 @@ function InteractiveUdhaarScene({
           x += (dx / dist) * force;
           y += (dy / dist) * force;
           z += force * 0.5;
-        }
-
-        if (pulseActive) {
-          const pdx = x - pulseWorldX;
-          const pdy = y - pulseWorldY;
-          const pDist = Math.sqrt(pdx * pdx + pdy * pdy);
-          const waveRadius = timeSincePulse * 6.5;
-          const ringDiff = Math.abs(pDist - waveRadius);
-          if (ringDiff < 1.2 && pDist > 0.001) {
-            const waveForce =
-              (1 - ringDiff / 1.2) * (1 - timeSincePulse / 1.6) * 0.9;
-            x += (pdx / pDist) * waveForce;
-            y += (pdy / pDist) * waveForce;
-            z += waveForce * 0.8;
-          }
         }
 
         arr[ix] = THREE.MathUtils.lerp(arr[ix], x, dt * 8);
@@ -223,19 +181,6 @@ function InteractiveUdhaarScene({
           depthWrite={false}
         />
       </points>
-
-      {/* Click Ripple Ring */}
-      <mesh ref={ringRef} visible={false}>
-        <ringGeometry args={[0.85, 1, 48]} />
-        <meshBasicMaterial
-          color="#34d399"
-          transparent
-          opacity={0.35}
-          side={THREE.DoubleSide}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </mesh>
     </>
   );
 }
@@ -245,9 +190,6 @@ export function UdhaarBackdrop({ className }: UdhaarBackdropProps) {
   const pointerRef = useRef<PointerState>({
     ndcX: 0,
     ndcY: 0,
-    pulseTime: -10,
-    pulseX: 0,
-    pulseY: 0,
   });
 
   useEffect(() => {
@@ -257,18 +199,9 @@ export function UdhaarBackdrop({ className }: UdhaarBackdropProps) {
       pointerRef.current.ndcY = -((e.clientY / window.innerHeight) * 2 - 1);
     };
 
-    const handlePointerDown = (e: PointerEvent) => {
-      pointerRef.current.pulseX = (e.clientX / window.innerWidth) * 2 - 1;
-      pointerRef.current.pulseY = -((e.clientY / window.innerHeight) * 2 - 1);
-      pointerRef.current.pulseTime = performance.now() * 0.001;
-    };
-
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
-
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [webglReady]);
 
