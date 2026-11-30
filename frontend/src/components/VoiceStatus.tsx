@@ -128,8 +128,8 @@ export function VoiceStatus({
 
           {flowState === 'idle' && (
             <>
-              <h1 className="voice-title">Bolkar khata likhein</h1>
-              <p className="voice-subtitle">Mic dabakar apni entry bolein</p>
+              <h1 className="voice-title">Bolkar likhein</h1>
+              <p className="voice-subtitle">Mic par click karke bolna shuru karein</p>
 
               <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1 mb-1">
                 {SPEECH_LANGUAGES.map((lang) => (
