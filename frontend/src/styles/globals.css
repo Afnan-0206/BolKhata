@@ -840,17 +840,18 @@ a:focus-visible {
 
 .demo-chip {
   font-size: 0.75rem;
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-subtle);
-  color: var(--text-secondary);
-  border: 1px solid transparent;
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   transition: all 0.14s ease;
 }
 
 .demo-chip:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(16, 185, 129, 0.45);
 }
 
 .demo-chip.is-selected {

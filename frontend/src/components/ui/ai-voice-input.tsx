@@ -101,40 +101,35 @@ export function AIVoiceInput({
   };
 
   return (
-    <div className={cn("w-full py-4", className)}>
+    <div className={cn("w-full py-3", className)}>
       <div className="relative max-w-xl w-full mx-auto flex items-center flex-col gap-2">
         <button
           className={cn(
-            "group w-16 h-16 rounded-xl flex items-center justify-center transition-colors",
+            "group w-16 h-16 rounded-2xl flex items-center justify-center transition-all border",
             submitted
-              ? "bg-none"
-              : "bg-none hover:bg-black/10 dark:hover:bg-white/10"
+              ? "bg-emerald-500/20 border-emerald-400/60 shadow-[0_0_24px_rgba(16,185,129,0.3)]"
+              : "bg-emerald-500/10 border-emerald-500/35 hover:bg-emerald-500/20 hover:border-emerald-400/60"
           )}
           type="button"
           onClick={handleClick}
           aria-pressed={submitted}
-          aria-label={submitted ? "Stop recording" : "Click to speak"}
+          aria-label={submitted ? "Stop recording" : "Tap to speak"}
         >
           {submitted ? (
             <div
-              className="w-6 h-6 rounded-sm animate-spin bg-black dark:bg-white cursor-pointer pointer-events-auto"
+              className="w-5 h-5 rounded-sm animate-spin bg-emerald-300 cursor-pointer pointer-events-auto"
               style={{ animationDuration: "3s" }}
             />
           ) : (
-            <Mic className="w-6 h-6 text-black/70 dark:text-white/70" />
+            <Mic className="w-7 h-7 text-emerald-300 group-hover:scale-105 transition-transform" />
           )}
         </button>
 
-        <span
-          className={cn(
-            "font-mono text-sm transition-opacity duration-300",
-            submitted
-              ? "text-black/70 dark:text-white/70"
-              : "text-black/30 dark:text-white/30"
-          )}
-        >
-          {formatTime(time)}
-        </span>
+        {submitted && (
+          <span className="font-mono text-xs text-emerald-300 tabular-nums">
+            {formatTime(time)}
+          </span>
+        )}
 
         <div className="h-4 w-full max-w-64 flex items-center justify-center gap-0.5 overflow-hidden">
           {[...Array(visualizerBars)].map((_, i) => (
@@ -143,8 +138,8 @@ export function AIVoiceInput({
               className={cn(
                 "w-0.5 rounded-full transition-all duration-300",
                 submitted
-                  ? "bg-black/50 dark:bg-white/50 animate-pulse"
-                  : "bg-black/10 dark:bg-white/10 h-1"
+                  ? "bg-emerald-400/80 animate-pulse"
+                  : "bg-white/15 h-1"
               )}
               style={
                 submitted && isClient
@@ -158,8 +153,8 @@ export function AIVoiceInput({
           ))}
         </div>
 
-        <p className="h-4 text-xs text-black/70 dark:text-white/70">
-          {submitted ? "Listening..." : "Click to speak"}
+        <p className="h-4 text-xs font-medium text-zinc-300">
+          {submitted ? "Sun rahe hain... Tap to stop" : "Tap mic to speak"}
         </p>
       </div>
     </div>
