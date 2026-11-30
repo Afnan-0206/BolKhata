@@ -10,9 +10,21 @@ import {
 } from '../types';
 import { TransactionPreview } from './TransactionPreview';
 import { AIVoiceInput } from '@/components/ui/ai-voice-input';
+import { SpeechLanguage } from '@/hooks/useVoiceRecorder';
+
+const SPEECH_LANGUAGES: Array<{ id: SpeechLanguage; label: string }> = [
+  { id: 'hi-IN', label: 'Hindi' },
+  { id: 'en-IN', label: 'English' },
+  { id: 'kn-IN', label: 'Kannada' },
+  { id: 'ta-IN', label: 'Tamil' },
+];
 
 interface VoiceStatusProps {
   flowState: VoiceFlowState;
+  liveTranscript: string;
+  speechSupported: boolean;
+  speechLanguage: SpeechLanguage;
+  onSelectLanguage: (lang: SpeechLanguage) => void;
   selectedScenario: DemoVoiceScenarioId;
   onSelectScenario: (id: DemoVoiceScenarioId) => void;
   pendingDraft: PendingVoiceDraft | null;
@@ -31,6 +43,10 @@ interface VoiceStatusProps {
 
 export function VoiceStatus({
   flowState,
+  liveTranscript,
+  speechSupported,
+  speechLanguage,
+  onSelectLanguage,
   selectedScenario,
   onSelectScenario,
   pendingDraft,
@@ -114,11 +130,32 @@ export function VoiceStatus({
             <>
               <h1 className="voice-title">Bolkar likhein</h1>
               <p className="voice-subtitle">Mic par click karke bolna shuru karein</p>
-              <p className="voice-lang-hint">Hindi · Kannada · Tamil · English</p>
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1 mb-1">
+                {SPEECH_LANGUAGES.map((lang) => (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    onClick={() => onSelectLanguage(lang.id)}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${
+                      speechLanguage === lang.id
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-zinc-500">
+                {speechSupported
+                  ? 'Local browser Speech-to-Text active'
+                  : 'Demo voice mode (Web Speech API unavailable in this browser)'}
+              </p>
 
               <div className="demo-controls">
                 <p className="demo-controls-label">
-                  Demo mode: select a sample voice phrase, then click the mic to start &amp; stop
+                  Or pick a sample phrase (used if no mic speech is detected):
                 </p>
                 <div className="demo-chips" role="group" aria-label="Demo voice scenarios">
                   {DEMO_VOICE_SCENARIOS.map((scenario) => (
@@ -137,9 +174,17 @@ export function VoiceStatus({
           )}
 
           {flowState === 'listening' && (
-            <div aria-live="polite">
+            <div aria-live="polite" className="w-full max-w-md mx-auto">
               <h2 className="voice-title">Sun rahe hain...</h2>
-              <p className="voice-subtitle">Bolne ke baad stop icon par click karein</p>
+              <p className="voice-subtitle">
+                {liveTranscript ? (
+                  <span className="inline-block mt-1 px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 text-zinc-100 text-sm">
+                    &ldquo;{liveTranscript}&rdquo;
+                  </span>
+                ) : (
+                  'Bolne ke baad stop icon par click karein'
+                )}
+              </p>
             </div>
           )}
         </>

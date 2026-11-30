@@ -92,6 +92,10 @@ export function KhataPage({
           <div className="flex-1 md:min-h-0 flex flex-col">
             <VoiceStatus
               flowState={voice.flowState}
+              liveTranscript={voice.liveTranscript}
+              speechSupported={voice.speechSupported}
+              speechLanguage={voice.speechLanguage}
+              onSelectLanguage={voice.setSpeechLanguage}
               selectedScenario={voice.selectedScenario}
               onSelectScenario={voice.setSelectedScenario}
               pendingDraft={voice.pendingDraft}

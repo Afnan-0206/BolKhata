@@ -7,7 +7,7 @@ import {
   VoiceFlowState,
   VoiceSuccessInfo,
 } from '../types';
-import { useVoiceRecorder } from './useVoiceRecorder';
+import { SpeechLanguage, useVoiceRecorder } from './useVoiceRecorder';
 
 interface UseVoiceFlowOptions {
   onLedgerUpdated: () => Promise<void> | void;
@@ -18,13 +18,21 @@ interface UseVoiceFlowOptions {
 export function useVoiceFlow({ onLedgerUpdated, onToast, onSpeak }: UseVoiceFlowOptions) {
   const [flowState, setFlowState] = useState<VoiceFlowState>('idle');
   const [selectedScenario, setSelectedScenario] = useState<DemoVoiceScenarioId>('credit_ramesh');
+  const [speechLanguage, setSpeechLanguage] = useState<SpeechLanguage>('hi-IN');
   const [pendingDraft, setPendingDraft] = useState<PendingVoiceDraft | null>(null);
   const [errorInfo, setErrorInfo] = useState<VoiceErrorInfo | null>(null);
   const [successInfo, setSuccessInfo] = useState<VoiceSuccessInfo | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isPressActiveRef = useRef(false);
-  const { audioLevels, startRecording, stopRecording, cancelRecording } = useVoiceRecorder();
+  const {
+    audioLevels,
+    liveTranscript,
+    speechSupported,
+    startRecording,
+    stopRecording,
+    cancelRecording,
+  } = useVoiceRecorder();
 
   const reset = useCallback(() => {
     cancelRecording();
@@ -43,8 +51,8 @@ export function useVoiceFlow({ onLedgerUpdated, onToast, onSpeak }: UseVoiceFlow
     setSuccessInfo(null);
     setPendingDraft(null);
     setFlowState('listening');
-    await startRecording();
-  }, [flowState, isSubmitting, startRecording]);
+    await startRecording(speechLanguage);
+  }, [flowState, isSubmitting, speechLanguage, startRecording]);
 
   const stopListeningAndProcess = useCallback(async () => {
     if (!isPressActiveRef.current) return;
@@ -53,8 +61,8 @@ export function useVoiceFlow({ onLedgerUpdated, onToast, onSpeak }: UseVoiceFlow
     setIsSubmitting(true);
 
     try {
-      const audioBlob = await stopRecording();
-      const result = await voiceService.submitAudio(audioBlob, selectedScenario);
+      const { audioBlob, transcript } = await stopRecording();
+      const result = await voiceService.submitAudio(audioBlob, selectedScenario, transcript);
 
       if (result.ok) {
         setPendingDraft(result.draft);
@@ -78,7 +86,7 @@ export function useVoiceFlow({ onLedgerUpdated, onToast, onSpeak }: UseVoiceFlow
     } finally {
       setIsSubmitting(false);
     }
-  }, [selectedScenario, stopRecording]);
+  }, [onSpeak, selectedScenario, stopRecording]);
 
   const confirmDraft = useCallback(async () => {
     if (!pendingDraft || isSubmitting) return;
@@ -97,7 +105,7 @@ export function useVoiceFlow({ onLedgerUpdated, onToast, onSpeak }: UseVoiceFlow
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, onLedgerUpdated, onToast, pendingDraft]);
+  }, [isSubmitting, onLedgerUpdated, onSpeak, onToast, pendingDraft]);
 
   const cancelDraft = useCallback(async () => {
     if (pendingDraft) {
@@ -131,6 +139,10 @@ export function useVoiceFlow({ onLedgerUpdated, onToast, onSpeak }: UseVoiceFlow
   return {
     flowState,
     audioLevels,
+    liveTranscript,
+    speechSupported,
+    speechLanguage,
+    setSpeechLanguage,
     selectedScenario,
     setSelectedScenario,
     pendingDraft,

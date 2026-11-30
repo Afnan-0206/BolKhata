@@ -1,11 +1,57 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+export type SpeechLanguage = 'hi-IN' | 'en-IN' | 'kn-IN' | 'ta-IN';
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
+interface StopRecordingResult {
+  audioBlob: Blob | null;
+  transcript: string;
+}
+
 interface UseVoiceRecorderReturn {
   isRecording: boolean;
   audioLevels: number[];
+  liveTranscript: string;
+  speechSupported: boolean;
   usingDemoFallback: boolean;
-  startRecording: () => Promise<boolean>;
-  stopRecording: () => Promise<Blob | null>;
+  startRecording: (language?: SpeechLanguage) => Promise<boolean>;
+  stopRecording: () => Promise<StopRecordingResult>;
   cancelRecording: () => void;
 }
 
@@ -14,9 +60,13 @@ const DEFAULT_BARS = [0.2, 0.3, 0.25, 0.4, 0.3, 0.25, 0.2];
 export function useVoiceRecorder(): UseVoiceRecorderReturn {
   const [isRecording, setIsRecording] = useState(false);
   const [audioLevels, setAudioLevels] = useState<number[]>(DEFAULT_BARS);
+  const [liveTranscript, setLiveTranscript] = useState('');
   const [usingDemoFallback, setUsingDemoFallback] = useState(false);
+  const speechSupported = Boolean(getSpeechRecognitionCtor());
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const transcriptRef = useRef('');
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -40,6 +90,17 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       audioContextRef.current.close().catch(() => {});
       audioContextRef.current = null;
     }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.abort();
+      } catch {
+        // Ignore abort errors
+      }
+      recognitionRef.current = null;
+    }
     mediaRecorderRef.current = null;
     setAudioLevels(DEFAULT_BARS);
   }, []);
@@ -57,67 +118,129 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     }, 95);
   }, []);
 
-  const startRecording = useCallback(async (): Promise<boolean> => {
-    chunksRef.current = [];
-    setIsRecording(true);
+  const startSpeechDictation = useCallback((language: SpeechLanguage) => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return;
 
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = stream;
-        setUsingDemoFallback(false);
+    try {
+      const recognition = new Ctor();
+      recognition.lang = language;
+      recognition.continuous = true;
+      recognition.interimResults = true;
 
-        const recorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = recorder;
-        recorder.ondataavailable = (e) => {
-          if (e.data.size > 0) {
-            chunksRef.current.push(e.data);
+      let committed = '';
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const text = res[0]?.transcript ?? '';
+          if (res.isFinal) {
+            committed += `${text} `;
+          } else {
+            interim += text;
           }
-        };
-        recorder.start();
-
-        // Live waveform from AnalyserNode
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (AudioCtx) {
-          const audioCtx = new AudioCtx();
-          audioContextRef.current = audioCtx;
-          const analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 32;
-          const source = audioCtx.createMediaStreamSource(stream);
-          source.connect(analyser);
-          const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-          const tick = () => {
-            analyser.getByteFrequencyData(dataArray);
-            const bars = Array.from({ length: 7 }, (_, i) => {
-              const val = dataArray[i * 2] ?? 0;
-              return Math.max(0.16, Math.min(1, val / 180));
-            });
-            setAudioLevels(bars);
-            rafRef.current = requestAnimationFrame(tick);
-          };
-          tick();
-        } else {
-          startFallbackLevels();
         }
-        return true;
+        const combined = `${committed}${interim}`.trim();
+        transcriptRef.current = combined;
+        setLiveTranscript(combined);
+      };
+
+      recognition.onerror = () => {
+        // Keep MediaRecorder/demo fallback working seamlessly
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+    }
+  }, []);
+
+  const startRecording = useCallback(
+    async (language: SpeechLanguage = 'hi-IN'): Promise<boolean> => {
+      chunksRef.current = [];
+      transcriptRef.current = '';
+      setLiveTranscript('');
+      setIsRecording(true);
+
+      startSpeechDictation(language);
+
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.mediaDevices?.getUserMedia &&
+        typeof MediaRecorder !== 'undefined'
+      ) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          streamRef.current = stream;
+          setUsingDemoFallback(false);
+
+          const recorder = new MediaRecorder(stream);
+          mediaRecorderRef.current = recorder;
+          recorder.ondataavailable = (e) => {
+            if (e.data.size > 0) {
+              chunksRef.current.push(e.data);
+            }
+          };
+          recorder.start();
+
+          // Live waveform from AnalyserNode
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          if (AudioCtx) {
+            const audioCtx = new AudioCtx();
+            audioContextRef.current = audioCtx;
+            const analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 32;
+            const source = audioCtx.createMediaStreamSource(stream);
+            source.connect(analyser);
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            const tick = () => {
+              analyser.getByteFrequencyData(dataArray);
+              const bars = Array.from({ length: 7 }, (_, i) => {
+                const val = dataArray[i * 2] ?? 0;
+                return Math.max(0.16, Math.min(1, val / 180));
+              });
+              setAudioLevels(bars);
+              rafRef.current = requestAnimationFrame(tick);
+            };
+            tick();
+          } else {
+            startFallbackLevels();
+          }
+          return true;
+        } catch {
+          startFallbackLevels();
+          return true;
+        }
+      }
+
+      startFallbackLevels();
+      return true;
+    },
+    [startFallbackLevels, startSpeechDictation],
+  );
+
+  const stopRecording = useCallback(async (): Promise<StopRecordingResult> => {
+    setIsRecording(false);
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
       } catch {
-        // If microphone permission is unavailable/denied in browser, use demo fallback so UI remains testable
-        startFallbackLevels();
-        return true;
+        // Ignore stop errors
       }
     }
 
-    startFallbackLevels();
-    return true;
-  }, [startFallbackLevels]);
+    // Brief yield so final SpeechRecognition result event can flush
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    const capturedTranscript = transcriptRef.current.trim();
 
-  const stopRecording = useCallback(async (): Promise<Blob | null> => {
-    setIsRecording(false);
     const recorder = mediaRecorderRef.current;
-
     if (recorder && recorder.state !== 'inactive') {
-      const blob = await new Promise<Blob | null>((resolve) => {
+      const audioBlob = await new Promise<Blob | null>((resolve) => {
         recorder.onstop = () => {
           const result =
             chunksRef.current.length > 0
@@ -128,15 +251,17 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
         recorder.stop();
       });
       cleanupAudio();
-      return blob;
+      return { audioBlob, transcript: capturedTranscript };
     }
 
     cleanupAudio();
-    return null;
+    return { audioBlob: null, transcript: capturedTranscript };
   }, [cleanupAudio]);
 
   const cancelRecording = useCallback(() => {
     setIsRecording(false);
+    transcriptRef.current = '';
+    setLiveTranscript('');
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
       recorder.stop();
@@ -147,6 +272,8 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
   return {
     isRecording,
     audioLevels,
+    liveTranscript,
+    speechSupported,
     usingDemoFallback,
     startRecording,
     stopRecording,
