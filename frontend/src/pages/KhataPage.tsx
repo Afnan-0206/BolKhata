@@ -41,10 +41,10 @@ export function KhataPage({
         <div className="md:col-span-7 flex flex-col gap-4 md:min-h-0">
           {/* 3-Card KPI Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="col-span-2 sm:col-span-1 bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <div className="col-span-2 sm:col-span-1 ledger-panel rounded-2xl p-3 sm:p-4">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">
-                  Kul Udhaar
+                  Total due (Udhaar)
                 </span>
                 {SHOP_CONFIG.isDemoMode && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-400 font-mono">
@@ -55,15 +55,10 @@ export function KhataPage({
               <div className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums">
                 ₹{summary.totalOutstanding.toLocaleString('en-IN')}
               </div>
-              <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((summary.totalOutstanding / 20000) * 100))}%` }}
-                />
-              </div>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-300">Pending customer dues; excludes advance balances.</p>
             </div>
 
-            <div className="bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <div className="ledger-panel rounded-2xl p-3.5 sm:p-4">
               <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider block mb-1">
                 Customers Owing
               </span>
@@ -75,7 +70,7 @@ export function KhataPage({
               </span>
             </div>
 
-            <div className="bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <div className="ledger-panel rounded-2xl p-3.5 sm:p-4">
               <span className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider block mb-1">
                 Today&apos;s Entries
               </span>
@@ -88,6 +83,12 @@ export function KhataPage({
             </div>
           </div>
 
+          <div className="ledger-workflow shrink-0" aria-label="How to enter a transaction">
+            <strong>Record an entry</strong>
+            <span>1. Speak or type</span>
+            <span>2. Review the amount</span>
+            <span>3. Confirm once</span>
+          </div>
           {/* Voice Hero Stage */}
           <div className="flex-1 md:min-h-0 flex flex-col">
             <VoiceStatus
@@ -115,7 +116,7 @@ export function KhataPage({
         </div>
 
         {/* Right Column: Recent Activity Feed */}
-        <aside className="md:col-span-5 bg-[#0c0d10]/72 backdrop-blur-md border border-white/[0.08] rounded-2xl flex flex-col md:h-full md:min-h-0 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <aside className="md:col-span-5 ledger-panel rounded-2xl flex flex-col md:h-full md:min-h-0 overflow-hidden">
           <div className="p-4 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div>
               <h2 className="font-display text-base font-bold text-white">
@@ -137,7 +138,7 @@ export function KhataPage({
 
           <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
             {filteredTransactions.length === 0 ? (
-              <div className="empty-state">Abhi koi entry nahi hai.</div>
+              <div className="empty-state">No entries match this filter. Try All or record a new entry.</div>
             ) : (
               filteredTransactions.map((txn) => {
                 const isCredit = txn.type === 'credit';
