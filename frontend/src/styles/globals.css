@@ -8,16 +8,16 @@
 }
 
 :root {
-  /* Core Palette — 21st.dev Obsidian + Luminous Emerald */
-  --bg-page: #050507;
-  --bg-surface: #0c0d10;
-  --bg-subtle: #13151b;
-  --bg-hover: #181b22;
+  /* Ledger palette — warm ink, paper lines and shop-sign green */
+  --bg-page: #171913;
+  --bg-surface: #22251b;
+  --bg-subtle: #303426;
+  --bg-hover: #3a3e2d;
 
   /* Typography */
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-muted: #a8ab9c;
 
   /* Accent */
   --accent-primary: #10b981;
@@ -38,7 +38,7 @@
   /* Borders & Shadows */
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
-  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24);
   --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.65);
   --shadow-mic: 0 8px 28px rgba(16, 185, 129, 0.25);
 
@@ -334,8 +334,7 @@ a:focus-visible {
   right: 0;
   z-index: 30;
   height: var(--bottom-nav-height);
-  background-color: rgba(12, 13, 16, 0.92);
-  backdrop-filter: blur(12px);
+  background-color: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -443,9 +442,7 @@ a:focus-visible {
 
 /* Voice Hero Area */
 .voice-stage {
-  background-color: rgba(12, 13, 16, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: clamp(16px, 2.5vh, 26px) clamp(14px, 2.5vw, 22px);
@@ -1163,3 +1160,10 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Ledger workspace: quiet surfaces, readable labels and a clear confirmation sequence. */
+.ledger-panel { background: var(--bg-surface); border: 1px solid #424637; }
+.ledger-workflow { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; padding: .65rem .8rem; border: 1px solid #424637; border-radius: 12px; color: #d5d7cb; background: #22251b; font-size: .78rem; }
+.ledger-workflow strong { color: #eceddc; font-size: .85rem; }
+.ledger-workflow span { white-space: normal; }
+@media (prefers-reduced-motion: reduce) { .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
