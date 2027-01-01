@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { ConfirmationDialog } from './ConfirmationDialog';
 import { ledgerService } from '../services/ledgerService';
 import { Customer, TransactionType } from '../types';
@@ -24,20 +24,32 @@ export function QuickEntryModal({
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const confirmation = useRef<{ key: string; id: string } | null>(null);
+  const pending = useRef(false);
   const effectiveCustomerId = customerId || customers[0]?.id || '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pending.current) return;
     const numAmount = Number(amount);
     if (!effectiveCustomerId || !Number.isFinite(numAmount) || numAmount <= 0) {
       onToast('error', 'Please select a customer and enter a valid amount.');
       return;
     }
 
+    const key = JSON.stringify([effectiveCustomerId, type, numAmount, note.trim()]);
+    if (confirmation.current && confirmation.current.key !== key) {
+      onToast('error', 'Retry the original entry before editing it. Its save status is not confirmed.');
+      return;
+    }
+    confirmation.current ??= { key, id: crypto.randomUUID() };
+    const confirmationId = confirmation.current.id;
+    pending.current = true;
     setIsSubmitting(true);
     try {
       if (type === 'credit') {
         await ledgerService.addCreditTransaction({
+          confirmationId,
           customerId: effectiveCustomerId,
           amount: numAmount,
           note: note.trim() || 'Manual udhaar entry',
@@ -45,12 +57,14 @@ export function QuickEntryModal({
         });
       } else {
         await ledgerService.recordPayment({
+          confirmationId,
           customerId: effectiveCustomerId,
           amount: numAmount,
           note: note.trim() || 'Manual payment received',
           source: 'manual',
         });
       }
+      confirmation.current = null;
       setAmount('');
       setNote('');
       await onSuccess();
@@ -62,6 +76,7 @@ export function QuickEntryModal({
     } catch {
       onToast('error', 'Could not save entry. Please try again.');
     } finally {
+      pending.current = false;
       setIsSubmitting(false);
     }
   };
@@ -122,8 +137,8 @@ export function QuickEntryModal({
           <input
             id="quick-entry-amount"
             type="number"
-            min="1"
-            step="1"
+            min="0.01"
+            step="0.01"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="e.g. 150"

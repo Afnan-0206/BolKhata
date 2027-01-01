@@ -202,7 +202,7 @@ function parseLocalTranscript(rawTranscript: string): VoiceSubmitResult {
         transcript,
         candidates: matchedCustomers,
         partialDraft: {
-          draftId: `draft_${Date.now()}`,
+          draftId: `draft_${crypto.randomUUID()}`,
           intent: isPayment ? 'payment' : 'credit',
           transcript,
           customerId: '',
@@ -245,7 +245,7 @@ function parseLocalTranscript(rawTranscript: string): VoiceSubmitResult {
     return {
       ok: true,
       draft: {
-        draftId: `draft_${Date.now()}`,
+        draftId: `draft_${crypto.randomUUID()}`,
         intent: 'balance_inquiry',
         transcript,
         customerId: customer.id,
@@ -266,7 +266,7 @@ function parseLocalTranscript(rawTranscript: string): VoiceSubmitResult {
         message: 'Amount confirm kar dijiye.',
         transcript,
         partialDraft: {
-          draftId: `draft_${Date.now()}`,
+          draftId: `draft_${crypto.randomUUID()}`,
           intent: isPayment ? 'payment' : 'credit',
           transcript,
           customerId: customer.id,
@@ -284,7 +284,7 @@ function parseLocalTranscript(rawTranscript: string): VoiceSubmitResult {
   return {
     ok: true,
     draft: {
-      draftId: `draft_${Date.now()}`,
+      draftId: `draft_${crypto.randomUUID()}`,
       intent: isPayment ? 'payment' : 'credit',
       transcript,
       customerId: customer.id,
@@ -356,7 +356,7 @@ export const voiceService = {
         return {
           ok: true,
           draft: {
-            draftId: `draft_${Date.now()}`,
+            draftId: `draft_${crypto.randomUUID()}`,
             intent: 'credit',
             transcript: 'Ramesh ke khate mein 2 kilo aata aur ek namak likh do.',
             customerId: rameshKumar.id,
@@ -376,7 +376,7 @@ export const voiceService = {
         return {
           ok: true,
           draft: {
-            draftId: `draft_${Date.now()}`,
+            draftId: `draft_${crypto.randomUUID()}`,
             intent: 'payment',
             transcript: 'Suresh ne 200 rupaye jama kar diye.',
             customerId: suresh.id,
@@ -392,7 +392,7 @@ export const voiceService = {
         return {
           ok: true,
           draft: {
-            draftId: `draft_${Date.now()}`,
+            draftId: `draft_${crypto.randomUUID()}`,
             intent: 'balance_inquiry',
             transcript: 'Priya ke kitne paise baaki hain?',
             customerId: priya.id,
@@ -413,7 +413,7 @@ export const voiceService = {
             transcript: 'Ramesh ke khate mein 150 rupaye likh do.',
             candidates: [rameshKumar, rameshTailor],
             partialDraft: {
-              draftId: `draft_${Date.now()}`,
+              draftId: `draft_${crypto.randomUUID()}`,
               intent: 'credit',
               transcript: 'Ramesh ke khate mein 150 rupaye likh do.',
               customerId: '',
@@ -443,7 +443,7 @@ export const voiceService = {
             message: 'Amount confirm kar dijiye.',
             transcript: 'Suresh ke khate mein chawal aur tel likh do.',
             partialDraft: {
-              draftId: `draft_${Date.now()}`,
+              draftId: `draft_${crypto.randomUUID()}`,
               intent: 'credit',
               transcript: 'Suresh ke khate mein chawal aur tel likh do.',
               customerId: suresh.id,
@@ -469,7 +469,7 @@ export const voiceService = {
     }
     const amount = errorInfo.partialDraft?.suggestedAmount ?? 150;
     return {
-      draftId: errorInfo.partialDraft?.draftId ?? `draft_${Date.now()}`,
+      draftId: errorInfo.partialDraft?.draftId ?? `draft_${crypto.randomUUID()}`,
       intent: 'credit',
       transcript: errorInfo.transcript ?? '',
       customerId: customer.id,
@@ -506,6 +506,7 @@ export const voiceService = {
     if (targetCustomerId.startsWith('__new__:')) {
       const created = await ledgerService.addCustomer({
         name: draft.customerName,
+        confirmationId: draft.draftId,
         phone: '+91 98000 00000',
       });
       targetCustomerId = created.id;
@@ -513,6 +514,7 @@ export const voiceService = {
 
     if (draft.intent === 'payment') {
       const { transaction, customer } = await ledgerService.recordPayment({
+        confirmationId: draft.draftId,
         customerId: targetCustomerId,
         amount: draft.amount,
         note: 'Voice payment entry',
@@ -530,6 +532,7 @@ export const voiceService = {
     }
 
     const { transaction, customer } = await ledgerService.addCreditTransaction({
+      confirmationId: draft.draftId,
       customerId: targetCustomerId,
       amount: draft.amount,
       items: draft.items,

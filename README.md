@@ -44,7 +44,7 @@ BolKhata is a prototype for exploring a faster small-shop workflow, not an audit
 
 ### Option 1: One Command with Docker (Recommended)
 
-Starts both **Frontend** (`http://localhost:8080`) and **Backend** (`http://localhost:5001`) with SQLite auto-seeded—**no `.env` file or secret keys required**:
+Starts both **Frontend** (`http://localhost:8080`) and **Backend** (`http://localhost:5001`) with a fresh empty SQLite ledger—**no `.env` file or secret keys required**:
 
 ```bash
 docker compose up --build
@@ -130,3 +130,30 @@ BolKhata/
 | **Gagan** | Additional Development & Integration | Cross-cutting features, frontend-backend integration, and testing |
 
 For collaboration rules and Git commands, see [Contributing Guidelines](docs/CONTRIBUTING.md) and [Git Workflow Guide](docs/GIT_WORKFLOW.md).
+
+### Reliable confirmation and ledger totals
+
+Run `npm run seed` in `backend` (or set `DEMO_SEED=true` on first launch)
+only when you explicitly want demo records. Empty production ledgers start
+empty. Backend summary counts confirmed entries on the Asia/Kolkata calendar
+date, with no minimum or demo offset. Demo fallback views are labeled and
+read-only; credit, payment and undo require a connected backend.
+
+Every reviewed credit or payment must include a stable `confirmationId`
+(8–128 alphanumeric, underscore, hyphen or colon characters). The same ID
+and normalized payload can be retried without another write; a changed payload
+returns HTTP 409. The original transaction ID is returned along with the
+current customer balance. Undo records the first undo timestamp and repeated
+undo calls are safe. IDs and ledger changes are persisted in one SQLite
+transaction; voice drafts reuse their draft IDs.
+
+API and historical SQLite columns retain rupee units; balance updates use
+integer paise with a maximum absolute balance of ₹10 billion, converting back
+to rupees only for compatible storage. Input allows at most two decimal places.
+Legacy binary rounding drift near exact paise is normalized; genuine precision
+beyond a paise is rejected for manual review rather than silently rounded.
+
+Run the synthetic Express/SQLite integration suite: `cd backend && npm ci && npm test`.
+It checks concurrent confirmation retries, conflicting payloads, payments with
+advance credit, repeated undo, exact fractional arithmetic and the IST date
+boundary without real customer data or external services.
