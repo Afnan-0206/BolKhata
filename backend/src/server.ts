@@ -33,7 +33,7 @@ app.use((req, _res, next) => {
 
 // Ensure database is populated on boot if customer table is empty
 const custCountRow = db.prepare('SELECT COUNT(*) as count FROM customers').get() as { count: number };
-if (custCountRow.count === 0) {
+if (custCountRow.count === 0 && process.env.DEMO_SEED === 'true') {
   console.log('⚡ Empty database detected. Auto-seeding initial kirana data...');
   seedDatabase();
 }

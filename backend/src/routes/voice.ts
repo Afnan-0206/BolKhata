@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { LedgerError } from '../services/ledgerService.js';
 import { voiceNluService } from '../services/voiceNluService.js';
 
 const router = Router();
@@ -71,7 +72,7 @@ router.post('/confirm', (req, res) => {
     const successInfo = voiceNluService.confirmDraft({ draftId, draft });
     res.json({ ok: true, data: successInfo });
   } catch (error: any) {
-    res.status(400).json({ ok: false, error: error.message });
+    res.status(error instanceof LedgerError ? error.status : 400).json({ ok: false, error: error.message });
   }
 });
 

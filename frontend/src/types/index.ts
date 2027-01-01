@@ -41,6 +41,7 @@ export interface LedgerSummary {
   totalOutstanding: number;
   customersOwingCount: number;
   todayEntriesCount: number;
+  isDemo?: boolean;
 }
 
 export type VoiceFlowState =

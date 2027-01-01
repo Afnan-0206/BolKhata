@@ -1,5 +1,5 @@
 import { ArrowLeft, IndianRupee, MessageCircle, Phone, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   ConfirmationDialog,
   WhatsAppReminderDialog,
@@ -32,6 +32,9 @@ export function CustomerDetailPage({
   const [paymentAmount, setPaymentAmount] = useState('');
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
 
+  const paymentConfirmation = useRef<{ key: string; id: string } | null>(null);
+  const paymentPending = useRef(false);
+
   // Undo dialog state
   const [undoTarget, setUndoTarget] = useState<Transaction | null>(null);
   const [isUndoing, setIsUndoing] = useState(false);
@@ -62,21 +65,30 @@ export function CustomerDetailPage({
 
   const handleConfirmPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customer || isSubmittingPayment) return;
+    if (!customer || paymentPending.current) return;
     const amt = Number(paymentAmount);
     if (!Number.isFinite(amt) || amt <= 0) {
       onToast('error', 'Please enter a valid payment amount.');
       return;
     }
 
+    const key = JSON.stringify([customer.id, amt]);
+    if (paymentConfirmation.current && paymentConfirmation.current.key !== key) {
+      onToast("error", "Retry the original payment before editing it.");
+      return;
+    }
+    paymentConfirmation.current ??= { key, id: crypto.randomUUID() };
+    paymentPending.current = true;
     setIsSubmittingPayment(true);
     try {
       await ledgerService.recordPayment({
+        confirmationId: paymentConfirmation.current.id,
         customerId: customer.id,
         amount: amt,
         note: 'Manual payment entry',
         source: 'manual',
       });
+      paymentConfirmation.current = null;
       setPaymentOpen(false);
       await loadData();
       await onLedgerUpdated();
@@ -84,6 +96,7 @@ export function CustomerDetailPage({
     } catch {
       onToast('error', 'Payment save nahi ho saka. Dobara koshish karein.');
     } finally {
+      paymentPending.current = false;
       setIsSubmittingPayment(false);
     }
   };
@@ -305,8 +318,8 @@ export function CustomerDetailPage({
             <input
               id="payment-amount-input"
               type="number"
-              min="1"
-              step="1"
+              min="0.01"
+              step="0.01"
               className="text-input tabular-nums"
               value={paymentAmount}
               onChange={(e) => setPaymentAmount(e.target.value)}

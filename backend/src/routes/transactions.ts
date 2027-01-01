@@ -1,25 +1,21 @@
 import { Router } from 'express';
-import { ledgerService } from '../services/ledgerService.js';
+import { ledgerService, LedgerError } from '../services/ledgerService.js';
 
 const router = Router();
 
 // POST /api/transactions/credit - Record udhaar credit
 router.post('/credit', (req, res) => {
   try {
-    const { customerId, amount, items, note, source } = req.body;
+    const { customerId, amount, items, note, source, confirmationId } = req.body;
     if (!customerId) {
       res.status(400).json({ ok: false, error: 'customerId is required' });
-      return;
-    }
-    const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      res.status(400).json({ ok: false, error: 'Valid positive amount is required' });
       return;
     }
 
     const result = ledgerService.recordCreditTransaction({
       customerId,
-      amount: parsedAmount,
+      confirmationId,
+      amount,
       items: Array.isArray(items) ? items : undefined,
       note: typeof note === 'string' ? note : undefined,
       source: source === 'voice' ? 'voice' : 'manual',
@@ -27,34 +23,30 @@ router.post('/credit', (req, res) => {
 
     res.status(201).json({ ok: true, data: result });
   } catch (error: any) {
-    res.status(500).json({ ok: false, error: error.message });
+    res.status(error instanceof LedgerError ? error.status : 500).json({ ok: false, error: error instanceof LedgerError ? error.message : "Unable to save entry" });
   }
 });
 
 // POST /api/transactions/payment - Record payment received
 router.post('/payment', (req, res) => {
   try {
-    const { customerId, amount, note, source } = req.body;
+    const { customerId, amount, note, source, confirmationId } = req.body;
     if (!customerId) {
       res.status(400).json({ ok: false, error: 'customerId is required' });
-      return;
-    }
-    const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      res.status(400).json({ ok: false, error: 'Valid positive amount is required' });
       return;
     }
 
     const result = ledgerService.recordPayment({
       customerId,
-      amount: parsedAmount,
+      confirmationId,
+      amount,
       note: typeof note === 'string' ? note : undefined,
       source: source === 'voice' ? 'voice' : 'manual',
     });
 
     res.status(201).json({ ok: true, data: result });
   } catch (error: any) {
-    res.status(500).json({ ok: false, error: error.message });
+    res.status(error instanceof LedgerError ? error.status : 500).json({ ok: false, error: error instanceof LedgerError ? error.message : "Unable to save entry" });
   }
 });
 
@@ -64,7 +56,7 @@ router.post('/:id/undo', (req, res) => {
     const result = ledgerService.undoTransaction(req.params.id);
     res.json({ ok: true, data: result });
   } catch (error: any) {
-    res.status(400).json({ ok: false, error: error.message });
+    res.status(error instanceof LedgerError ? error.status : 500).json({ ok: false, error: error instanceof LedgerError ? error.message : "Unable to undo entry" });
   }
 });
 

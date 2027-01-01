@@ -19,7 +19,8 @@ export const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-const schemaPath = path.resolve(__dirname, 'schema.sql');
+const builtSchema = path.resolve(__dirname, 'schema.sql');
+const schemaPath = fs.existsSync(builtSchema) ? builtSchema : path.resolve(__dirname, '../../src/db/schema.sql');
 const schema = fs.readFileSync(schemaPath, 'utf-8');
 db.exec(schema);
 

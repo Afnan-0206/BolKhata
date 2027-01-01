@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { customerService } from '../services/customerService.js';
-import { ledgerService } from '../services/ledgerService.js';
+import { ledgerService, LedgerError } from '../services/ledgerService.js';
 
 const router = Router();
 
@@ -56,7 +56,7 @@ router.get('/:id/reminder', (req, res) => {
 // POST /api/customers - Create new customer
 router.post('/', (req, res) => {
   try {
-    const { name, tag, phone, openingBalance } = req.body;
+    const { name, tag, phone, openingBalance, confirmationId } = req.body;
     if (!name || typeof name !== 'string') {
       res.status(400).json({ ok: false, error: 'Name is required' });
       return;
@@ -70,11 +70,12 @@ router.post('/', (req, res) => {
       name,
       tag: typeof tag === 'string' ? tag : undefined,
       phone,
-      openingBalance: typeof openingBalance === 'number' ? openingBalance : Number(openingBalance) || 0,
+      openingBalance,
+      confirmationId,
     });
     res.status(201).json({ ok: true, data: newCustomer });
   } catch (error: any) {
-    res.status(500).json({ ok: false, error: error.message });
+    res.status(error instanceof LedgerError ? error.status : 500).json({ ok: false, error: error instanceof LedgerError ? error.message : 'Unable to create customer' });
   }
 });
 

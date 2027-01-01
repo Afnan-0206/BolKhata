@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { LedgerError, toMinor } from './ledgerService.js';
 import { db } from '../db/index.js';
 import { Customer } from '../types/index.js';
 
@@ -102,6 +104,7 @@ export const customerService = {
     tag?: string;
     phone: string;
     openingBalance?: number;
+    confirmationId?: string;
   }): Customer {
     const nowIso = new Date().toISOString();
     const displayTime = new Date().toLocaleTimeString('en-IN', {
@@ -109,8 +112,11 @@ export const customerService = {
       minute: '2-digit',
       hour12: true,
     });
-    const opening = Number(params.openingBalance) || 0;
-    const id = `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const opening = toMinor(params.openingBalance ?? 0) / 100;
+    if (opening < 0) throw new LedgerError(400, 'Opening balance cannot be negative');
+    if (params.confirmationId !== undefined && (typeof params.confirmationId !== 'string' || !/^[A-Za-z0-9:_-]{8,128}$/.test(params.confirmationId))) throw new LedgerError(400, 'Invalid customer confirmationId');
+    const id = params.confirmationId ? 'cust_voice_' + params.confirmationId : 'cust_' + randomUUID();
+    if (params.confirmationId && opening !== 0) throw new LedgerError(400, 'Voice customer creation requires zero opening balance');
     const lastActivity = opening > 0 ? `Today, ${displayTime}` : 'Added today';
 
     const insertStmt = db.prepare(`
@@ -119,6 +125,11 @@ export const customerService = {
     `);
 
     db.transaction(() => {
+      const existing = this.getCustomerById(id);
+      if (existing) {
+        if (existing.name !== params.name.trim() || existing.phone !== params.phone.trim() || existing.tag !== (params.tag?.trim() || undefined)) throw new LedgerError(409, 'Customer confirmation already used');
+        return;
+      }
       insertStmt.run(
         id,
         params.name.trim(),
@@ -136,7 +147,7 @@ export const customerService = {
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         insertTxnStmt.run(
-          `txn_${Date.now()}`,
+          'txn_' + randomUUID(),
           id,
           params.name.trim(),
           params.tag?.trim() || null,
@@ -151,7 +162,7 @@ export const customerService = {
           'manual'
         );
       }
-    })();
+    }).immediate();
 
     return this.getCustomerById(id)!;
   },

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { db } from '../db/index.js';
 import { Customer, LineItem, PendingVoiceDraft, VoiceErrorInfo, VoiceProcessResult, VoiceSuccessInfo } from '../types/index.js';
 import { customerService } from './customerService.js';
@@ -235,7 +236,7 @@ export const voiceNluService = {
     if (input.scenario === 'confirm_amount') {
       const candidates = customerService.findCustomersByName('Suresh');
       const suresh = candidates[0] || customerService.listCustomers()[1];
-      const draftId = `draft_${Date.now()}`;
+      const draftId = `draft_${randomUUID()}`;
       return {
         ok: false,
         error: {
@@ -318,7 +319,7 @@ export const voiceNluService = {
 
     // Case 1: Multiple matching customers found -> DISAMBIGUATION NEEDED
     if (candidates.length > 1) {
-      const draftId = `draft_${Date.now()}`;
+      const draftId = `draft_${randomUUID()}`;
       const suggestedAmount = parsed.amount || (parsed.items ? parsed.items.reduce((s, i) => s + i.amount, 0) : 150);
 
       return {
@@ -358,7 +359,7 @@ export const voiceNluService = {
 
     // Case 3: Balance inquiry
     if (parsed.intent === 'balance_inquiry') {
-      const draftId = `draft_${Date.now()}`;
+      const draftId = `draft_${randomUUID()}`;
       const draft: PendingVoiceDraft = {
         draftId,
         intent: 'balance_inquiry',
@@ -379,7 +380,7 @@ export const voiceNluService = {
 
     // Case 4: Missing amount -> Prompt for amount confirmation
     if (parsed.amount === undefined || parsed.amount <= 0) {
-      const draftId = `draft_${Date.now()}`;
+      const draftId = `draft_${randomUUID()}`;
       const suggested = parsed.items?.reduce((s, i) => s + i.amount, 0) || 220;
 
       return {
@@ -405,7 +406,7 @@ export const voiceNluService = {
     }
 
     // Case 5: Complete valid draft (Credit or Payment)
-    const draftId = `draft_${Date.now()}`;
+    const draftId = `draft_${randomUUID()}`;
     const confirmationPrompt =
       parsed.intent === 'payment'
         ? `${customer.name} ke khate mein ₹${parsed.amount.toLocaleString('en-IN')} jama karein?`
@@ -481,12 +482,15 @@ export const voiceNluService = {
       draft = this.getDraftById(params.draftId) || undefined;
     }
 
-    if (!draft) {
-      throw new Error('Draft not found or expired');
+    if (!draft || !draft.draftId || draft.intent === 'balance_inquiry') {
+      throw new Error('Draft not found or not a ledger entry');
     }
+    const persisted = db.prepare('SELECT status FROM drafts WHERE id = ?').get(draft.draftId) as {status: string} | undefined;
+    if (persisted?.status === 'cancelled') throw new Error('Draft was cancelled');
 
     if (draft.intent === 'payment') {
       const { transaction, customer } = ledgerService.recordPayment({
+        confirmationId: draft.draftId,
         customerId: draft.customerId,
         amount: draft.amount,
         note: 'Voice payment entry',
@@ -510,6 +514,7 @@ export const voiceNluService = {
 
     // Default to Credit transaction
     const { transaction, customer } = ledgerService.recordCreditTransaction({
+      confirmationId: draft.draftId,
       customerId: draft.customerId,
       amount: draft.amount,
       items: draft.items,

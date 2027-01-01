@@ -27,9 +27,9 @@ export function App() {
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
 
   const [summary, setSummary] = useState<LedgerSummary>({
-    totalOutstanding: 12450,
-    customersOwingCount: 18,
-    todayEntriesCount: 12,
+    totalOutstanding: 0,
+    customersOwingCount: 0,
+    todayEntriesCount: 0,
   });
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
@@ -102,6 +102,7 @@ export function App() {
 
       <div className="app-body">
         <main className="app-main">
+          {summary.isDemo && <div role="status" className="field-label" style={{padding: "12px", border: "1px solid currentColor", marginBottom: "12px"}}>Backend unavailable. Showing read-only demo data. No entries can be saved until the connection returns.</div>}
           {mobileDetailOpen && selectedCustomerId && (
             <div className="md:hidden">
               <CustomerDetailPage

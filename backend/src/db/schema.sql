@@ -47,3 +47,10 @@ CREATE INDEX IF NOT EXISTS idx_customers_name ON customers(name);
 CREATE INDEX IF NOT EXISTS idx_transactions_customer_id ON transactions(customer_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_timestamp ON transactions(timestamp);
 CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts(status);
+
+-- Persisted confirmation IDs are unique across credit and payment.
+CREATE TABLE IF NOT EXISTS ledger_confirmations (
+  confirmation_id TEXT PRIMARY KEY,
+  payload_json TEXT NOT NULL,
+  transaction_id TEXT NOT NULL UNIQUE REFERENCES transactions(id) ON DELETE CASCADE
+);
